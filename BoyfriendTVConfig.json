@@ -1,0 +1,27 @@
+{
+	"name": "BoyfriendTV (Gay Male Only)",
+	"description": "Gay-male-only BoyfriendTV plugin for Grayjay",
+	"author": "Chad Stubblefield",
+	"authorUrl": "https://github.com/chadstubblefield78-dot",
+	"platformUrl": "https://www.boyfriendtv.com",
+	"sourceUrl": "https://raw.githubusercontent.com/chadstubblefield78-dot/Grayjay-boyfriendtv/main/BoyfriendTVConfig.json",
+	"repositoryUrl": "https://github.com/chadstubblefield78-dot/Grayjay-boyfriendtv",
+	"scriptUrl": "https://raw.githubusercontent.com/chadstubblefield78-dot/Grayjay-boyfriendtv/main/BoyfriendTVScript.js",
+	"version": 3,
+	"scriptPublicKey": "",
+	"scriptSignature": "",
+	"iconUrl": "https://www.boyfriendtv.com/favicon.ico",
+	"id": "8b4f1c92-3d7a-4e56-9a1b-6c2d8e4f0a1b",
+	"packages": [
+		"Http",
+		"DOMParser"
+	],
+	"allowAllHttpHeaderAccess": true,
+	"allowEval": true,
+	"allowUrls": [
+		"boyfriendtv.com",
+		".boyfriendtv.com",
+		"boyfriend.tv",
+		".boyfriend.tv"
+	]
+}
