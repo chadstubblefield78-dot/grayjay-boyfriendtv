@@ -39,7 +39,7 @@ function extractVideoId(url) {
 function pickImage(el) {
 	if (!el) return "";
 	for (const attr of ["data-src", "src", "data-original", "data-thumb", "data-poster"]) {
-		let val = el.getAttribute(attr);
+		let val = el.getAttribute ? el.getAttribute(attr) : null;
 		if (!val || val.startsWith("data:image/")) continue;
 		val = val.replace(/&amp;/g, "&");
 		if (val.startsWith("//")) return "https:" + val;
@@ -81,28 +81,44 @@ function buildBoyfriendUrl(mode, query, page) {
 	return page > 1 ? `${URL_BASE}/?page=${page}` : `${URL_BASE}/`;
 }
 
+function getAttrSafe(el, name) {
+	if (!el) return "";
+	if (typeof el.getAttribute === "function") {
+		const v = el.getAttribute(name);
+		if (v !== null && v !== undefined) return String(v);
+	}
+	if (name in el && el[name] !== null && el[name] !== undefined) {
+		return String(el[name]);
+	}
+	return "";
+}
+
 function parseBoyfriendVideos(dom) {
-	const cards = Array.from(dom.querySelectorAll("li.mtile-x7, .media-listing-grid > li, [data-video-id]"));
+	const rawCards = dom.querySelectorAll("li.mtile-x7, .media-listing-grid > li, [data-video-id]");
+	const cards = Array.from(rawCards).filter(el => el && typeof el.querySelector === "function");
 	const seen = {};
 	const videos = [];
 
 	for (const card of cards) {
-		const wrapper = card.hasAttribute("data-video-id") ? card : card.querySelector("[data-video-id]");
+		const vidAttr = getAttrSafe(card, "data-video-id");
+		const wrapper = vidAttr ? card : (typeof card.querySelector === "function" ? card.querySelector("[data-video-id]") : null);
 		const link = card.querySelector(".mtile-x7__inner > a[href*='/videos/'], a[href*='/videos/']");
 		if (!link) continue;
 
-		const href = normalizeBoyfriendUrl(link.getAttribute("href") || "");
+		const href = normalizeBoyfriendUrl(getAttrSafe(link, "href"));
 		if (!href || !href.includes("/videos/")) continue;
 
-		const id = (wrapper ? wrapper.getAttribute("data-video-id") : "") || extractVideoId(href);
+		const id = (wrapper ? getAttrSafe(wrapper, "data-video-id") : "") || extractVideoId(href);
 		if (!id || seen[id]) continue;
 
 		const img = link.querySelector("img") || card.querySelector("img");
 		const titleEl = card.querySelector(".mtile-x7__title, .mtile-x7__info a, h3, h4");
 		const title = (
-			(img ? (img.getAttribute("alt") || img.getAttribute("title")) : "") ||
-			(titleEl ? (titleEl.getAttribute("title") || titleEl.textContent) : "") ||
-			link.getAttribute("title") ||
+			getAttrSafe(img, "alt") ||
+			getAttrSafe(img, "title") ||
+			getAttrSafe(titleEl, "title") ||
+			(titleEl ? titleEl.textContent : "") ||
+			getAttrSafe(link, "title") ||
 			""
 		).trim();
 
@@ -117,7 +133,7 @@ function parseBoyfriendVideos(dom) {
 
 		const authorEl = infoEl.querySelector("a[href*='/models/'], a[href*='/channels/'], a[href*='/studios/'], a[href*='/users/'], a[href*='/pornstars/']");
 		const authorName = authorEl ? authorEl.textContent.trim() : PLATFORM;
-		const authorUrl = authorEl ? normalizeBoyfriendUrl(authorEl.getAttribute("href") || "") : URL_BASE + HOME_PATH;
+		const authorUrl = authorEl ? normalizeBoyfriendUrl(getAttrSafe(authorEl, "href")) : URL_BASE + HOME_PATH;
 
 		videos.push(new PlatformVideo({
 			id: new PlatformID(PLATFORM, String(id), config.id),
@@ -225,7 +241,7 @@ source.getContentDetails = function (url) {
 
 	const h1 = dom.querySelector("h1");
 	const ogTitle = dom.querySelector("meta[property='og:title']");
-	const title = ((h1 ? h1.textContent : "") || (ogTitle ? ogTitle.getAttribute("content") : "") || "Untitled").trim();
+	const title = ((h1 ? h1.textContent : "") || getAttrSafe(ogTitle, "content") || "Untitled").trim();
 
 	if (!isAllowedGayMale(title, clean)) {
 		throw new ScriptException("Filtered out non-gay-male content.");
@@ -267,7 +283,7 @@ source.getContentDetails = function (url) {
 	}
 
 	const ogThumb = dom.querySelector("meta[property='og:image']");
-	const thumb = (ogThumb ? ogThumb.getAttribute("content") : "") || pickImage(dom.querySelector("video"));
+	const thumb = getAttrSafe(ogThumb, "content") || pickImage(dom.querySelector("video"));
 
 	return new PlatformVideoDetails({
 		id: new PlatformID(PLATFORM, extractVideoId(clean), config.id),
