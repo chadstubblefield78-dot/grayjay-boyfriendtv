@@ -36,10 +36,27 @@ function extractVideoId(url) {
 	return m ? m[1] : String(url || "");
 }
 
+function getAttrSafe(el, name) {
+	if (!el) return "";
+	if (typeof el.getAttribute === "function") {
+		const v = el.getAttribute(name);
+		if (v !== null && v !== undefined) return String(v);
+	}
+	if (el.attributes && typeof el.attributes === "object") {
+		if (name in el.attributes && el.attributes[name] !== null && el.attributes[name] !== undefined) {
+			return String(el.attributes[name]);
+		}
+	}
+	if (name in el && el[name] !== null && el[name] !== undefined && typeof el[name] !== "function") {
+		return String(el[name]);
+	}
+	return "";
+}
+
 function pickImage(el) {
 	if (!el) return "";
 	for (const attr of ["data-src", "src", "data-original", "data-thumb", "data-poster"]) {
-		let val = el.getAttribute ? el.getAttribute(attr) : null;
+		let val = getAttrSafe(el, attr);
 		if (!val || val.startsWith("data:image/")) continue;
 		val = val.replace(/&amp;/g, "&");
 		if (val.startsWith("//")) return "https:" + val;
@@ -81,18 +98,6 @@ function buildBoyfriendUrl(mode, query, page) {
 	return page > 1 ? `${URL_BASE}/?page=${page}` : `${URL_BASE}/`;
 }
 
-function getAttrSafe(el, name) {
-	if (!el) return "";
-	if (typeof el.getAttribute === "function") {
-		const v = el.getAttribute(name);
-		if (v !== null && v !== undefined) return String(v);
-	}
-	if (name in el && el[name] !== null && el[name] !== undefined) {
-		return String(el[name]);
-	}
-	return "";
-}
-
 function parseBoyfriendVideos(dom) {
 	const rawCards = dom.querySelectorAll("li.mtile-x7, .media-listing-grid > li, [data-video-id]");
 	const cards = Array.from(rawCards).filter(el => el && typeof el.querySelector === "function");
@@ -101,7 +106,7 @@ function parseBoyfriendVideos(dom) {
 
 	for (const card of cards) {
 		const vidAttr = getAttrSafe(card, "data-video-id");
-		const wrapper = vidAttr ? card : (typeof card.querySelector === "function" ? card.querySelector("[data-video-id]") : null);
+		const wrapper = vidAttr ? card : card.querySelector("[data-video-id]");
 		const link = card.querySelector(".mtile-x7__inner > a[href*='/videos/'], a[href*='/videos/']");
 		if (!link) continue;
 
